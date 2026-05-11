@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper Functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Investigation Validation
+    function isValidInvestigation(data) {
+      return data.keys().hasAll(['caseStatus', 'suspects', 'evidence', 'history', 'updatedAt'])
+        && data.keys().size() == 5
+        && data.caseStatus is map
+        && data.suspects is list
+        && data.evidence is list
+        && data.history is list
+        && data.updatedAt is timestamp
+        // Strict size limits for DOS protection
+        && data.suspects.size() <= 10
+        && data.evidence.size() <= 100
+        && data.history.size() <= 1000
+        && (data.history.size() == 0 || (data.history[0].content is string && data.history[0].content.size() <= 5000));
+    }
+
+    // User Investigations
+    match /users/{userId}/investigations/{caseId} {
+      allow get, list: if isOwner(userId) && isValidId(caseId);
+      
+      allow create: if isOwner(userId) 
+        && isValidId(caseId) 
+        && isValidInvestigation(incoming())
+        && incoming().updatedAt == request.time;
+        
+      allow update: if isOwner(userId)
+        && isValidId(caseId)
+        && isValidInvestigation(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().updatedAt > existing().updatedAt;
+
+      allow delete: if isOwner(userId);
+    }
+  }
+}

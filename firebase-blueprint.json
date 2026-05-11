@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "CaseStatus": {
+      "title": "Case Status",
+      "description": "The current progress of the investigation.",
+      "type": "object",
+      "properties": {
+        "chapter": { "type": "number" },
+        "currentDay": { "type": "number" },
+        "tension": { "type": "number" },
+        "solved": { "type": "boolean" }
+      },
+      "required": ["chapter", "currentDay", "tension", "solved"]
+    },
+    "Suspect": {
+      "title": "Suspect",
+      "description": "A suspect in the case.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "description": { "type": "string" },
+        "portraitUrl": { "type": "string" },
+        "suspicionLevel": { "type": "number" },
+        "status": { "type": "string", "enum": ["unknown", "suspected", "interrogated", "cleared"] }
+      },
+      "required": ["id", "name", "role", "description", "portraitUrl", "suspicionLevel", "status"]
+    },
+    "Evidence": {
+      "title": "Evidence",
+      "description": "An item of evidence.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "type": { "type": "string", "enum": ["document", "object", "digital", "forensic"] },
+        "discovered": { "type": "boolean" },
+        "discoveryMethod": { "type": "string", "enum": ["search", "interrogation", "ai_analysis"] },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["id", "title", "description", "type", "discovered", "discoveryMethod", "timestamp"]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "A message in the investigation chat.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["role", "content", "timestamp"]
+    },
+    "Investigation": {
+      "title": "Investigation State",
+      "description": "The complete state of a user's investigation.",
+      "type": "object",
+      "properties": {
+        "caseStatus": { "$ref": "CaseStatus" },
+        "suspects": { "type": "array", "items": { "$ref": "Suspect" } },
+        "evidence": { "type": "array", "items": { "$ref": "Evidence" } },
+        "history": { "type": "array", "items": { "$ref": "ChatMessage" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["caseStatus", "suspects", "evidence", "history", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/investigations/{caseId}": {
+      "schema": "Investigation",
+      "description": "Storage for a user's progress in a specific investigation case."
+    }
+  }
+}
